@@ -5,15 +5,20 @@ require('dotenv').config();
 
 const app = express();
 
+// MIDDLEWARES
 app.use(express.json());
 app.use(cors());
 
-// CONEXIÓN
+// =======================
+// CONEXIÓN A MONGODB
+// =======================
 mongoose.connect(process.env.MONGO_URI)
 .then(() => console.log("🔥 Conectado a MongoDB"))
-.catch(err => console.log(err));
+.catch(err => console.log("❌ Error MongoDB:", err));
 
-// MODELO JUEGO
+// =======================
+// MODELO
+// =======================
 const JuegoSchema = new mongoose.Schema({
     nombre: String,
     plataforma: String,
@@ -23,20 +28,41 @@ const JuegoSchema = new mongoose.Schema({
 
 const Juego = mongoose.model("Juego", JuegoSchema);
 
-// GET
+// =======================
+// RUTA PRINCIPAL (IMPORTANTE)
+// =======================
+app.get("/", (req, res) => {
+    res.send("API GameStore funcionando 🔥");
+});
+
+// =======================
+// RUTAS API
+// =======================
+
+// GET - Obtener juegos
 app.get("/api/juegos", async (req, res) => {
-    const juegos = await Juego.find();
-    res.json(juegos);
+    try {
+        const juegos = await Juego.find();
+        res.json(juegos);
+    } catch (error) {
+        res.status(500).json({ error: "Error al obtener juegos" });
+    }
 });
 
-// POST
+// POST - Guardar juego
 app.post("/api/juegos", async (req, res) => {
-    const nuevo = new Juego(req.body);
-    await nuevo.save();
-    res.json({ mensaje: "Juego guardado", nuevo });
+    try {
+        const nuevo = new Juego(req.body);
+        await nuevo.save();
+        res.json({ mensaje: "Juego guardado", nuevo });
+    } catch (error) {
+        res.status(500).json({ error: "Error al guardar juego" });
+    }
 });
 
+// =======================
 // SERVIDOR
+// =======================
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
